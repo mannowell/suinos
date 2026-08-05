@@ -1,0 +1,34 @@
+# Node
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Expo / Capacitor / Android
+.expo/
+.expo-shared/
+android/.gradle/
+android/app/build/
+*.apk
+*.aab
+
+# Bases de dados locais (contêm dados reais — nunca versionar)
+*.sqlite
+*.sqlite3
+*.db
+database/
+!database/.gitkeep
+
+# Segredos
+*.keystore
+*.jks
+*.p12
+.env
+.env.*
+!.env.example
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log

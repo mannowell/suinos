@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: gestao-suinos-backend
+    runtime: node
+    plan: free
+    buildCommand: "npm install"
+    startCommand: "sh start.sh"
+    envVars:
+      - key: PORT
+        value: 3001
