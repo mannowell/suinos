@@ -14,11 +14,11 @@ android/app/build/
 *.aab
 
 # Bases de dados locais (contêm dados reais — nunca versionar)
+# Nota: ignorar apenas os ficheiros (*.sqlite, *.db), NÃO a pasta database/,
+# porque src/server/database/ contém o código do módulo de base de dados
 *.sqlite
 *.sqlite3
 *.db
-database/
-!database/.gitkeep
 
 # Segredos
 *.keystore
