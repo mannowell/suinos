@@ -7,6 +7,7 @@ import ControleSilos from './silos/ControleSilos';
 function Silos() {
   const [silosData, setSilosData] = useState({ silos: [], pavilhoes: [] });
   const [alertas, setAlertas] = useState([]);
+  const [previsoes, setPrevisoes] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedSilo, setSelectedSilo] = useState(null);
@@ -17,7 +18,20 @@ function Silos() {
   useEffect(() => {
     fetchSilos();
     fetchAlertas();
+    fetchPrevisoes();
   }, []);
+
+  // Previsão de ração (módulo fundido do valpor): dias restantes e alerta
+  const fetchPrevisoes = async () => {
+    try {
+      const response = await api.get('/silos/previsao');
+      const porSilo = {};
+      (response.data.previsoes || []).forEach((p) => { porSilo[p.silo_id] = p; });
+      setPrevisoes(porSilo);
+    } catch (err) {
+      console.error('Erro ao carregar previsão de ração:', err);
+    }
+  };
 
   const fetchSilos = async () => {
     try {
@@ -63,6 +77,7 @@ function Silos() {
       toast.success(`Silo ${selectedSilo.numero} reabastecido com ${quantidade}kg`);
       fetchSilos();
       fetchAlertas();
+      fetchPrevisoes();
       setShowReabastecerModal(false);
       setSelectedSilo(null);
       setQuantidade(0);
@@ -127,6 +142,19 @@ function Silos() {
                     <div className="silo-info">
                       <span>Tipo de Ração: {silo.tipo_racao}</span>
                       <span>Fase: {silo.fase_nome}</span>
+                      {previsoes[silo.id] && (
+                        previsoes[silo.id].dias_restantes === null ? (
+                          <span>Previsão: sem lotes ativos associados</span>
+                        ) : (
+                          <span style={{ color: previsoes[silo.id].cor_alerta }}>
+                            Previsão: {previsoes[silo.id].dias_restantes} dias de ração
+                            {' '}({previsoes[silo.id].nivel_alerta}, consumo ~{previsoes[silo.id].consumo_diario_kg}kg/dia)
+                            {previsoes[silo.id].pedido_recomendado && previsoes[silo.id].pedido_recomendado.quantidade_kg > 0
+                              ? ` · pedido sugerido: ${previsoes[silo.id].pedido_recomendado.quantidade_kg}kg`
+                              : ''}
+                          </span>
+                        )
+                      )}
                     </div>
                     <div className="silo-level">
                       <div className="level-bar">

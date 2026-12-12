@@ -1,6 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const { getConnection } = require('../database');
+const { preverSilo } = require('../services/racaoCalculos');
+
+// Fases dos lotes no painel -> fases de cálculo do módulo de ração (valpor).
+// Mapeamento aproximado e documentado: serve para previsão, não é medição.
+const FASE_LOTE_PARA_RACAO = { leitao: 'inicial', jovem: 'crescimento1', adulto: 'finalizacao' };
 
 // Listar todos os silos
 router.get('/', async (req, res) => {
@@ -25,6 +30,75 @@ router.get('/', async (req, res) => {
   } catch (error) {
     console.error('Erro ao listar silos:', error);
     res.status(500).json({ error: 'Erro ao listar silos' });
+  }
+});
+
+// Previsão de ração por silo (módulo fundido do valpor): consumo diário
+// estimado, dias restantes, nível de alerta e pedido recomendado, a partir
+// dos lotes ativos do pavilhão associado. Sem lotes ativos, a previsão vem
+// com dias_restantes null e nivel_alerta SEM_PREVISAO — nunca inventada.
+router.get('/previsao', async (req, res) => {
+  try {
+    const db = await getConnection();
+    const temperatura = req.query.temperatura !== undefined
+      ? Number(req.query.temperatura) : null;
+    if (temperatura !== null
+      && (!Number.isFinite(temperatura) || temperatura < -20 || temperatura > 60)) {
+      return res.status(400).json({ error: 'Temperatura inválida (esperado entre -20 e 60 °C)' });
+    }
+
+    const silos = await db.all(`
+      SELECT s.id, s.numero, s.capacidade_total, s.nivel_atual, s.tipo_racao,
+             s.fase_nome, s.pavilhao_id
+      FROM silos s ORDER BY s.numero
+    `);
+
+    const previsoes = [];
+    for (const silo of silos) {
+      const lotesDb = silo.pavilhao_id == null ? [] : await db.all(`
+        SELECT l.id, l.quantidade_inicial, l.fase_atual,
+               (SELECT a.quantidade_atual FROM animais_status a
+                 WHERE a.lote_id = l.id AND a.quantidade_atual IS NOT NULL
+                 ORDER BY a.data_medicao DESC, a.id DESC LIMIT 1) AS quantidade_atual
+        FROM lotes l
+        WHERE l.pavilhao_id = ? AND l.status = 'ativo'
+      `, [silo.pavilhao_id]);
+
+      const lotes = lotesDb
+        .filter((l) => FASE_LOTE_PARA_RACAO[l.fase_atual])
+        .map((l) => ({
+          id: l.id,
+          silo_id: silo.id,
+          quantidade_atual: l.quantidade_atual ?? l.quantidade_inicial,
+          fase_crescimento: FASE_LOTE_PARA_RACAO[l.fase_atual]
+        }));
+
+      const previsao = preverSilo(
+        { id: silo.id, capacidade_kg: silo.capacidade_total, racao_atual_kg: silo.nivel_atual },
+        lotes,
+        temperatura
+      );
+
+      previsoes.push({
+        silo_id: silo.id,
+        numero: silo.numero,
+        pavilhao_id: silo.pavilhao_id,
+        tipo_racao: silo.tipo_racao,
+        lotes_ativos: lotes.length,
+        animais: lotes.reduce((sum, l) => sum + l.quantidade_atual, 0),
+        ...(previsao || {
+          consumo_diario_kg: null, dias_restantes: null,
+          nivel_alerta: 'SEM_PREVISAO', cor_alerta: '#95a5a6',
+          prioridade: 6, pedido_recomendado: null
+        })
+      });
+    }
+
+    previsoes.sort((a, b) => a.prioridade - b.prioridade);
+    res.json({ previsoes, temperatura_usada: temperatura });
+  } catch (error) {
+    console.error('Erro ao prever ração dos silos:', error);
+    res.status(500).json({ error: 'Erro ao prever ração dos silos' });
   }
 });
 

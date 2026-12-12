@@ -26,6 +26,7 @@ API REST para gerenciamento de granjas de suínos, com controle de pavilhões, v
 - **Manutenção** — Registro de solicitações e atualização de status
 - **Dejetos** — Registro e consulta de dejetos gerados por pavilhão
 - **Saúde** — Registro de vacinas e medicações, consulta por pavilhão
+- **Ração** — Previsão de consumo/reabastecimento e simulação pura de 1 dia (módulo fundido do valpor, sem estado)
 
 ---
 
@@ -137,6 +138,14 @@ curl -X POST http://localhost:5000/api/vacinacao/1 \
 | `GET` | `/api/dejetos` | Listar todos os registros de dejetos |
 | `GET` | `/api/dejetos/:pavilhaoId` | Total de dejetos por pavilhão |
 | `POST` | `/api/dejetos` | Registrar quantidade de dejetos |
+
+### Ração (fundido do valpor)
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| `GET` | `/api/racao/constantes` | Fases e constantes de cálculo em uso |
+| `POST` | `/api/racao/previsao` | Consumo diário, dias restantes, alerta e pedido recomendado para um silo + lotes |
+| `POST` | `/api/racao/simular-dia` | Simulação pura de 1 dia (não altera dados) |
 
 ### Saúde
 

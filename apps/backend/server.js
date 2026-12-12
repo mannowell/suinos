@@ -6,6 +6,7 @@ const vacinacaoRoutes = require('./routes/vacinacaoRoutes');
 const manutencaoRoutes = require('./routes/manutencaoRoutes');
 const dejetosRoutes = require('./routes/dejetosRoutes');
 const saudeRoutes = require('./routes/saudeRoutes');
+const racaoRoutes = require('./routes/racaoRoutes');
 
 
 // Middleware para permitir requisições de outros domínios
@@ -16,6 +17,7 @@ app.use('/api/vacinacao', vacinacaoRoutes);
 app.use('/api/manutencao', manutencaoRoutes);
 app.use('/api/dejetos', dejetosRoutes);
 app.use('/api/saude', saudeRoutes);
+app.use('/api/racao', racaoRoutes);
 
 // Rota inicial de teste
 app.get('/', (req, res) => {
@@ -23,7 +25,11 @@ app.get('/', (req, res) => {
 });
 
 // Porta para o servidor
-const PORT = 5000;
-app.listen(PORT, () => {
-  console.log(`Servidor rodando na porta ${PORT}`);
-});
+const PORT = process.env.PORT || 5000;
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Servidor rodando na porta ${PORT}`);
+  });
+}
+
+module.exports = app;
